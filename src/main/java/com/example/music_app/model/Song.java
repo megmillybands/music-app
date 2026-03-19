@@ -12,17 +12,8 @@ import lombok.*;
 public class Song {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long songId;
+    private String videoId;
     private String title;
     private String artist;
-    private String youtubeVideoId;
-    private String url;
-
-    public Song(String title, String artist, String youtubeVideoId, String url) {
-        this.title = title;
-        this.artist = artist;
-        this.youtubeVideoId = youtubeVideoId;
-        this.url = url;
-    }
+    private String thumbnail;
 }

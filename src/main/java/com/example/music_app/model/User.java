@@ -6,10 +6,6 @@ import lombok.*;
 
 import java.util.List;
 
-//ADMIN USER
-//USER: admin
-//PASS: 1234
-
 @Entity
 @Table(name = "users")
 @Getter

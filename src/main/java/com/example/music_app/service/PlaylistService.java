@@ -72,10 +72,13 @@ public class PlaylistService {
     }
 
     public PlaylistDTO renamePlaylist(User user, Long playlistId, String playlistName) {
-
         Playlist playlist = playlistRepository.findById(playlistId).orElse(null);
         if (playlist != null) {
-            playlist.setName(playlistName);
+            if (playlist.getUser() == user) {
+                playlist.setName(playlistName);
+            } else {
+                return null;
+            }
         } else {
             return null;
 //            THIS MIGHT NEED FIXING ^^
@@ -99,12 +102,9 @@ public class PlaylistService {
         return convertToPlaylistDTO(playlist);
     }
 
-    public PlaylistDTO removeSong(User user, Long playlistId, Long songId) {
+    public PlaylistDTO removeSong(User user, Long playlistId, String youtubeVideoId) {
         Playlist playlist = playlistRepository.findById(playlistId).orElseThrow();
-        Song existingSong = songRepository.findBySongId(songId).orElse(null);
-        if (existingSong != null) {
-            playlist.getSongs().remove(existingSong);
-        }
+        songRepository.findByVideoId(youtubeVideoId).ifPresent(existingSong -> playlist.getSongs().remove(existingSong));
 
         playlistRepository.save(playlist);
         return convertToPlaylistDTO(playlist);

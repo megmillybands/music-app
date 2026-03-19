@@ -2,7 +2,6 @@ package com.example.music_app.service;
 
 import com.example.music_app.dto.SongDTO;
 import com.example.music_app.model.Song;
-import com.example.music_app.repository.PlaylistRepository;
 import com.example.music_app.repository.SongRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,27 +22,16 @@ public class SongService {
     @Value("${youtube.api.key}")
     private String apiKey;
     private final SongRepository songRepository;
-    PlaylistService playlistService;
-    PlaylistRepository playlistRepository;
     private final RestTemplate restTemplate = new RestTemplate();
 
-    public SongDTO convertToSongDTO(Song song) {
-        return new SongDTO(
-                song.getSongId(),
-                song.getTitle(),
-                song.getArtist(),
-                song.getYoutubeVideoId()
-        );
-    }
 
     public List<SongDTO> searchVideos(String query) {
-
         String url = UriComponentsBuilder
                 .fromUriString("https://www.googleapis.com/youtube/v3/search")
                 .queryParam("part", "snippet")
-                .queryParam("maxResults", 10)
                 .queryParam("q", query)
-                .queryParam("type", "video")
+                .queryParam("order", "relevance")
+                .queryParam("maxResults", 10)
                 .queryParam("key", apiKey)
                 .toUriString();
 
@@ -54,55 +42,79 @@ public class SongService {
         try {
             ObjectMapper mapper = new ObjectMapper();
             JsonNode root = mapper.readTree(response);
+
             JsonNode items = root.get("items");
 
+            if (root.has("error")) {
+                System.out.println("YOUTUBE API ERROR: " + root.get("error").toPrettyString());
+                return videos;
+            }
+            if (items == null || !items.isArray()) {
+                System.out.println("No items found in response");
+                return videos;
+            }
             for (JsonNode item : items) {
-                String videoId = item
-                        .get("id")
-                        .get("videoId")
-                        .asText();
 
-                String title = item
-                        .get("snippet")
-                        .get("title")
-                        .asText();
+                JsonNode idNode = item.get("id");
 
-                String channel = item
-                        .get("snippet")
-                        .get("channelTitle")
-                        .asText();
+                if (idNode == null || idNode.get("videoId") == null) {
+                    continue;
+                }
+                String videoId = idNode.get("videoId").asText();
 
-                String thumbnail = item
-                        .get("snippet")
+                JsonNode snippet = item.get("snippet");
+
+                if (snippet == null) continue;
+
+                String title = snippet.get("title").asText();
+                String artist = snippet.get("channelTitle").asText();
+
+                String thumbnail = snippet
                         .get("thumbnails")
-                        .get("default")
+                        .get("medium")
                         .get("url")
                         .asText();
-                
-                videos.add(new SongDTO(videoId, title, channel, thumbnail));
+
+                SongDTO dto = new SongDTO();
+                dto.setVideoId(videoId);
+                dto.setTitle(title);
+                dto.setArtist(artist);
+                dto.setThumbnail(thumbnail);
+                videos.add(dto);
             }
+
         } catch (Exception e) {
             e.printStackTrace();
         }
-        
+
         return videos;
+    }
+
+
+    public SongDTO convertToSongDTO(Song song) {
+        return new SongDTO(
+                song.getVideoId(),
+                song.getTitle(),
+                song.getArtist(),
+                song.getThumbnail()
+        );
     }
 
 
     public Song convertToSong(SongDTO songDTO) {
         Song song = new Song();
 
+        song.setVideoId(songDTO.getVideoId());
         song.setTitle(songDTO.getTitle());
         song.setArtist(songDTO.getArtist());
-        song.setYoutubeVideoId(songDTO.getVideoId());
-        song.setUrl("https://www.youtube.com/watch?v=" + songDTO.getVideoId());
+        song.setThumbnail(songDTO.getThumbnail());
 
         return song;
     }
 
 
     public Song getOrCreateSong(SongDTO songDTO) {
-        Optional<Song> existing = songRepository.findByYoutubeVideoId(songDTO.getVideoId());
+        Optional<Song> existing = songRepository.findByVideoId(songDTO.getVideoId());
         if (existing.isPresent()) {
             return existing.get();
         }
@@ -113,12 +125,23 @@ public class SongService {
 
 
     public Song getOrCreateFromVideoId(String videoId) {
-        Optional<Song> existing = songRepository.findByYoutubeVideoId(videoId);
+        Optional<Song> existing = songRepository.findByVideoId(videoId);
         if (existing.isPresent()) {
             return existing.get();
         }
         Song song = new Song();
-        song.setYoutubeVideoId(videoId);
+        song.setVideoId(videoId);
         return songRepository.save(song);
+    }
+
+
+    public SongDTO updateSong(String videoId, SongDTO dto) {
+        Song song = songRepository.findByVideoId(videoId)
+                .orElseThrow(() -> new RuntimeException("Song not found"));
+        song.setTitle(dto.getTitle());
+        song.setArtist(dto.getArtist());
+
+        songRepository.save(song);
+        return convertToSongDTO(song);
     }
 }

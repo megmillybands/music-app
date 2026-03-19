@@ -5,7 +5,6 @@ import com.example.music_app.dto.PlaylistDTO;
 import com.example.music_app.dto.SongDTO;
 import com.example.music_app.model.Song;
 import com.example.music_app.model.User;
-import com.example.music_app.repository.UserRepository;
 import com.example.music_app.security.CustomUserDetails;
 import com.example.music_app.service.CustomUserDetailsService;
 import com.example.music_app.service.PlaylistService;
@@ -23,7 +22,6 @@ public class PlaylistController {
 
     private final PlaylistService playlistService;
     private final CustomUserDetailsService customUserDetailsService;
-    private final UserRepository userRepository;
     private final SongService songService;
 
     @GetMapping("/my-playlists")
@@ -44,10 +42,10 @@ public class PlaylistController {
         return playlistService.getPlaylistByName(playlistName);
     }
 
-    @PostMapping("/{playlistId}/rename")
-    public PlaylistDTO renamePlaylist(@AuthenticationPrincipal CustomUserDetails userDetails, @PathVariable Long playlistId, @RequestBody String playlistName) {
+    @PutMapping("/{playlistId}/rename")
+    public PlaylistDTO renamePlaylist(@AuthenticationPrincipal CustomUserDetails userDetails, @PathVariable Long playlistId, @RequestBody PlaylistCreateRequest playlistName) {
         User user = customUserDetailsService.loadUserByUsername(userDetails.getUsername()).user();
-        return playlistService.renamePlaylist(user, playlistId, playlistName);
+        return playlistService.renamePlaylist(user, playlistId, playlistName.getName());
     }
 
     @DeleteMapping("/{playlistId}/delete")
@@ -63,10 +61,10 @@ public class PlaylistController {
         return playlistService.addSong(user, playlistId, song);
     }
 
-    @DeleteMapping("/{playlistId}/remove-song/{songId}")
-    public PlaylistDTO removeSong(@AuthenticationPrincipal CustomUserDetails userDetails, @PathVariable Long playlistId, @PathVariable Long songId) {
+    @DeleteMapping("/{playlistId}/remove-song/{youtubeVideoId}")
+    public PlaylistDTO removeSong(@AuthenticationPrincipal CustomUserDetails userDetails, @PathVariable Long playlistId, @PathVariable String youtubeVideoId) {
         User user = customUserDetailsService.loadUserByUsername(userDetails.getUsername()).user();
 
-        return playlistService.removeSong(user, playlistId, songId);
+        return playlistService.removeSong(user, playlistId, youtubeVideoId);
     }
 }

@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.util.List;
-import java.util.Set;
 
 @Entity
 @Table(name = "playlists")
@@ -27,7 +26,7 @@ public class Playlist {
     @JoinTable(
             name = "playlist_songs",
             joinColumns = @JoinColumn(name = "playlist_id"),
-            inverseJoinColumns = @JoinColumn(name = "song_id")
+            inverseJoinColumns = @JoinColumn(name = "song_youtube_video_id")
     )
     private List<Song> songs;
 }

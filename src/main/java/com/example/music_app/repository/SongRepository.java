@@ -8,6 +8,5 @@ import java.util.Optional;
 
 @Repository
 public interface SongRepository extends JpaRepository<Song, Long> {
-    Optional<Song> findByYoutubeVideoId(String youtubeVideoId);
-    Optional<Song> findBySongId(Long id);
+    Optional<Song> findByVideoId(String videoId);
 }
